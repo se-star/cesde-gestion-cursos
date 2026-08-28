@@ -1,0 +1,60 @@
+{
+  "docentes": [
+    {
+      "id": 1,
+      "nombre": "Marcela Ospina Ruiz",
+      "documento": "43876521",
+      "correo": "marcela.ospina@cesde.edu.co"
+    },
+    {
+      "id": 2,
+      "nombre": "Julián Restrepo Vélez",
+      "documento": "71234908",
+      "correo": "julian.restrepo@cesde.edu.co"
+    },
+    {
+      "id": 3,
+      "nombre": "Diana Carolina Zapata",
+      "documento": "1035472109",
+      "correo": "diana.zapata@cesde.edu.co"
+    }
+  ],
+  "cursos": [
+    {
+      "id": 1,
+      "nombre": "Fundamentos de bases de datos",
+      "descripcion": "Modelo entidad-relación, normalización y consultas SQL aplicadas a casos reales del entorno productivo.",
+      "duracionSemanas": 8,
+      "precio": 620000,
+      "fechaInicio": "2026-09-14T18:00",
+      "docenteId": 1
+    },
+    {
+      "id": 2,
+      "nombre": "Desarrollo web con JavaScript",
+      "descripcion": "Manipulación del DOM, consumo de APIs REST y construcción de interfaces responsivas.",
+      "duracionSemanas": 12,
+      "precio": 890000,
+      "fechaInicio": "2026-09-21T08:00",
+      "docenteId": 2
+    },
+    {
+      "id": 3,
+      "nombre": "Introducción a la programación",
+      "descripcion": "Lógica, estructuras de control y funciones para estudiantes sin experiencia previa.",
+      "duracionSemanas": 6,
+      "precio": 450000,
+      "fechaInicio": "2026-10-05T18:00",
+      "docenteId": 3
+    },
+    {
+      "id": 4,
+      "nombre": "Bases de datos avanzadas",
+      "descripcion": "Índices, transacciones, procedimientos almacenados y buenas prácticas de seguridad.",
+      "duracionSemanas": 10,
+      "precio": 980000,
+      "fechaInicio": "2026-11-02T18:00",
+      "docenteId": 1
+    }
+  ]
+}

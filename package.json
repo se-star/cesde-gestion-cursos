@@ -1,0 +1,16 @@
+{
+  "name": "cesde-gestion-cursos",
+  "version": "1.0.0",
+  "description": "Aplicación web para gestionar cursos y docentes del programa Técnico Laboral como Asistente en Desarrollo de Software - Cesde",
+  "private": true,
+  "scripts": {
+    "api": "json-server --watch db.json --port 3000",
+    "web": "http-server . -p 5500 -o",
+    "inicio": "echo \"Abra dos terminales: en la primera 'npm run api', en la segunda 'npm run web'\""
+  },
+  "devDependencies": {
+    "http-server": "^14.1.1",
+    "json-server": "^0.17.4"
+  },
+  "license": "MIT"
+}

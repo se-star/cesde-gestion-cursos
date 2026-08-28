@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gestión de cursos | Cesde</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+
+<div id="app" v-cloak>
+
+  <!-- ================= ENCABEZADO ================= -->
+  <header class="cabecera">
+    <div class="contenedor cabecera__interior">
+      <div class="marca">
+        <span class="marca__punto"></span>
+        <div>
+          <h1 class="marca__titulo">Gestión de cursos</h1>
+          <p class="marca__sub">Programa Técnico Laboral en Desarrollo de Software</p>
+        </div>
+      </div>
+
+      <nav class="pestanas" role="tablist">
+        <button
+          class="pestanas__boton"
+          :class="{ 'pestanas__boton--activo': vista === 'cursos' }"
+          role="tab"
+          :aria-selected="vista === 'cursos'"
+          @click="vista = 'cursos'">
+          Cursos <span class="contador">{{ cursos.length }}</span>
+        </button>
+        <button
+          class="pestanas__boton"
+          :class="{ 'pestanas__boton--activo': vista === 'docentes' }"
+          role="tab"
+          :aria-selected="vista === 'docentes'"
+          @click="vista = 'docentes'">
+          Docentes <span class="contador">{{ docentes.length }}</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Aviso de estado: error de conexión o confirmación -->
+  <div class="contenedor" v-if="aviso.texto">
+    <p class="aviso" :class="'aviso--' + aviso.tipo" role="status">
+      {{ aviso.texto }}
+    </p>
+  </div>
+
+  <main class="contenedor">
+
+    <!-- ============================================================ -->
+    <!-- ==========================  CURSOS  ======================== -->
+    <!-- ============================================================ -->
+    <section v-show="vista === 'cursos'">
+
+      <!-- --------- Filtros de búsqueda (requisito: mínimo 3) -------- -->
+      <div class="filtros">
+        <div class="campo campo--crece">
+          <label for="f-texto">Buscar por nombre o descripción</label>
+          <input
+            id="f-texto"
+            type="search"
+            v-model.trim="filtros.texto"
+            placeholder="Ej: bases de datos">
+        </div>
+
+        <div class="campo">
+          <label for="f-docente">Docente</label>
+          <select id="f-docente" v-model="filtros.docenteId">
+            <option value="">Todos los docentes</option>
+            <option v-for="d in docentes" :key="d.id" :value="String(d.id)">
+              {{ d.nombre }}
+            </option>
+          </select>
+        </div>
+
+        <div class="campo">
+          <label for="f-precio">
+            Precio hasta {{ formatearPrecio(filtros.precioMaximo) }}
+          </label>
+          <input
+            id="f-precio"
+            type="range"
+            min="0"
+            :max="precioTope"
+            step="10000"
+            v-model.number="filtros.precioMaximo">
+        </div>
+
+        <button class="boton boton--fantasma" @click="limpiarFiltros">
+          Limpiar
+        </button>
+      </div>
+
+      <div class="barra-resultados">
+        <p class="resultados">
+          {{ cursosFiltrados.length }}
+          {{ cursosFiltrados.length === 1 ? 'curso' : 'cursos' }}
+          <span v-if="hayFiltrosActivos" class="resultados__nota">de {{ cursos.length }} en total</span>
+        </p>
+        <button class="boton boton--solido" @click="abrirFormularioCurso()">
+          Agregar curso
+        </button>
+      </div>
+
+      <!-- ------------------- Listado de cursos -------------------- -->
+      <p v-if="cargando" class="vacio">Cargando información…</p>
+
+      <p v-else-if="cursos.length === 0" class="vacio">
+        Todavía no hay cursos registrados. Agregue el primero para verlo aquí.
+      </p>
+
+      <p v-else-if="cursosFiltrados.length === 0" class="vacio">
+        Ningún curso coincide con la búsqueda. Ajuste los filtros o límpielos.
+      </p>
+
+      <ul v-else class="rejilla">
+        <li v-for="curso in cursosFiltrados" :key="curso.id" class="tarjeta">
+          <div class="tarjeta__cinta" :class="'tarjeta__cinta--' + estadoCurso(curso).clave"></div>
+
+          <div class="tarjeta__cuerpo">
+            <span class="etiqueta" :class="'etiqueta--' + estadoCurso(curso).clave">
+              {{ estadoCurso(curso).texto }}
+            </span>
+
+            <h2 class="tarjeta__titulo">{{ curso.nombre }}</h2>
+            <p class="tarjeta__texto">{{ curso.descripcion }}</p>
+
+            <dl class="datos">
+              <div class="datos__item">
+                <dt>Docente</dt>
+                <dd>{{ nombreDocente(curso.docenteId) }}</dd>
+              </div>
+              <div class="datos__item">
+                <dt>Inicia</dt>
+                <dd>{{ formatearFecha(curso.fechaInicio) }}</dd>
+              </div>
+              <div class="datos__item">
+                <dt>Duración</dt>
+                <dd>{{ curso.duracionSemanas }} semanas</dd>
+              </div>
+              <div class="datos__item">
+                <dt>Precio</dt>
+                <dd class="datos__precio">{{ formatearPrecio(curso.precio) }}</dd>
+              </div>
+            </dl>
+          </div>
+
+          <div class="tarjeta__pie">
+            <button class="boton boton--texto" @click="abrirFormularioCurso(curso)">Editar</button>
+            <button class="boton boton--texto boton--peligro" @click="eliminarCurso(curso)">Eliminar</button>
+          </div>
+        </li>
+      </ul>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- =========================  DOCENTES  ======================= -->
+    <!-- ============================================================ -->
+    <section v-show="vista === 'docentes'">
+      <div class="barra-resultados">
+        <p class="resultados">
+          {{ docentes.length }} {{ docentes.length === 1 ? 'docente' : 'docentes' }}
+        </p>
+        <button class="boton boton--solido" @click="abrirFormularioDocente()">
+          Agregar docente
+        </button>
+      </div>
+
+      <p v-if="docentes.length === 0" class="vacio">
+        Aún no hay docentes registrados. Agregue uno para poder asignarle cursos.
+      </p>
+
+      <div v-else class="tabla-envoltura">
+        <table class="tabla">
+          <thead>
+            <tr>
+              <th>Nombre</th>
+              <th>Documento</th>
+              <th>Correo</th>
+              <th>Cursos</th>
+              <th><span class="oculto-visual">Acciones</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="d in docentes" :key="d.id">
+              <td data-titulo="Nombre" class="tabla__principal">{{ d.nombre }}</td>
+              <td data-titulo="Documento">{{ d.documento }}</td>
+              <td data-titulo="Correo">{{ d.correo }}</td>
+              <td data-titulo="Cursos">{{ cursosPorDocente(d.id) }}</td>
+              <td class="tabla__acciones">
+                <button class="boton boton--texto" @click="abrirFormularioDocente(d)">Editar</button>
+                <button class="boton boton--texto boton--peligro" @click="eliminarDocente(d)">Eliminar</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- ============================================================ -->
+  <!-- ================= FORMULARIO DE CURSO ====================== -->
+  <!-- ============================================================ -->
+  <div class="modal" v-if="formularioCursoAbierto" @click.self="cerrarFormularioCurso">
+    <div class="modal__panel" role="dialog" aria-modal="true" aria-labelledby="titulo-form-curso">
+      <header class="modal__cabecera">
+        <h2 id="titulo-form-curso">{{ cursoEnEdicion ? 'Editar curso' : 'Agregar curso' }}</h2>
+        <button class="modal__cerrar" @click="cerrarFormularioCurso" aria-label="Cerrar">&times;</button>
+      </header>
+
+      <div class="modal__contenido">
+        <div class="campo">
+          <label for="c-nombre">Nombre del curso</label>
+          <input id="c-nombre" type="text" v-model.trim="formCurso.nombre"
+                 :class="{ 'con-error': erroresCurso.nombre }">
+          <p class="error" v-if="erroresCurso.nombre">{{ erroresCurso.nombre }}</p>
+        </div>
+
+        <div class="campo">
+          <label for="c-descripcion">Descripción</label>
+          <textarea id="c-descripcion" rows="3" v-model.trim="formCurso.descripcion"
+                    :class="{ 'con-error': erroresCurso.descripcion }"></textarea>
+          <p class="error" v-if="erroresCurso.descripcion">{{ erroresCurso.descripcion }}</p>
+        </div>
+
+        <div class="fila">
+          <div class="campo">
+            <label for="c-duracion">Duración (semanas)</label>
+            <input id="c-duracion" type="number" min="1" v-model.number="formCurso.duracionSemanas"
+                   :class="{ 'con-error': erroresCurso.duracionSemanas }">
+            <p class="error" v-if="erroresCurso.duracionSemanas">{{ erroresCurso.duracionSemanas }}</p>
+          </div>
+
+          <div class="campo">
+            <label for="c-precio">Precio (COP)</label>
+            <input id="c-precio" type="number" min="0" step="1000" v-model.number="formCurso.precio"
+                   :class="{ 'con-error': erroresCurso.precio }">
+            <p class="error" v-if="erroresCurso.precio">{{ erroresCurso.precio }}</p>
+          </div>
+        </div>
+
+        <div class="fila">
+          <div class="campo">
+            <label for="c-fecha">Fecha y hora de inicio</label>
+            <input id="c-fecha" type="datetime-local" v-model="formCurso.fechaInicio"
+                   :class="{ 'con-error': erroresCurso.fechaInicio }">
+            <p class="error" v-if="erroresCurso.fechaInicio">{{ erroresCurso.fechaInicio }}</p>
+          </div>
+
+          <div class="campo">
+            <label for="c-docente">Docente</label>
+            <select id="c-docente" v-model="formCurso.docenteId"
+                    :class="{ 'con-error': erroresCurso.docenteId }">
+              <option value="">Seleccione un docente</option>
+              <option v-for="d in docentes" :key="d.id" :value="d.id">{{ d.nombre }}</option>
+            </select>
+            <p class="error" v-if="erroresCurso.docenteId">{{ erroresCurso.docenteId }}</p>
+          </div>
+        </div>
+
+        <p class="nota" v-if="docentes.length === 0">
+          No hay docentes registrados. Cree uno en la pestaña Docentes antes de guardar el curso.
+        </p>
+      </div>
+
+      <footer class="modal__pie">
+        <button class="boton boton--fantasma" @click="cerrarFormularioCurso">Cancelar</button>
+        <button class="boton boton--solido" @click="guardarCurso" :disabled="guardando">
+          {{ guardando ? 'Guardando…' : (cursoEnEdicion ? 'Guardar cambios' : 'Agregar curso') }}
+        </button>
+      </footer>
+    </div>
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- ================ FORMULARIO DE DOCENTE ===================== -->
+  <!-- ============================================================ -->
+  <div class="modal" v-if="formularioDocenteAbierto" @click.self="cerrarFormularioDocente">
+    <div class="modal__panel modal__panel--angosto" role="dialog" aria-modal="true" aria-labelledby="titulo-form-docente">
+      <header class="modal__cabecera">
+        <h2 id="titulo-form-docente">{{ docenteEnEdicion ? 'Editar docente' : 'Agregar docente' }}</h2>
+        <button class="modal__cerrar" @click="cerrarFormularioDocente" aria-label="Cerrar">&times;</button>
+      </header>
+
+      <div class="modal__contenido">
+        <div class="campo">
+          <label for="d-nombre">Nombre completo</label>
+          <input id="d-nombre" type="text" v-model.trim="formDocente.nombre"
+                 :class="{ 'con-error': erroresDocente.nombre }">
+          <p class="error" v-if="erroresDocente.nombre">{{ erroresDocente.nombre }}</p>
+        </div>
+
+        <div class="campo">
+          <label for="d-documento">Documento</label>
+          <input id="d-documento" type="text" inputmode="numeric" v-model.trim="formDocente.documento"
+                 :class="{ 'con-error': erroresDocente.documento }">
+          <p class="error" v-if="erroresDocente.documento">{{ erroresDocente.documento }}</p>
+        </div>
+
+        <div class="campo">
+          <label for="d-correo">Correo electrónico</label>
+          <input id="d-correo" type="email" v-model.trim="formDocente.correo"
+                 :class="{ 'con-error': erroresDocente.correo }">
+          <p class="error" v-if="erroresDocente.correo">{{ erroresDocente.correo }}</p>
+        </div>
+      </div>
+
+      <footer class="modal__pie">
+        <button class="boton boton--fantasma" @click="cerrarFormularioDocente">Cancelar</button>
+        <button class="boton boton--solido" @click="guardarDocente" :disabled="guardando">
+          {{ guardando ? 'Guardando…' : (docenteEnEdicion ? 'Guardar cambios' : 'Agregar docente') }}
+        </button>
+      </footer>
+    </div>
+  </div>
+
+</div>
+
+<!-- Vue 3 desde CDN: no requiere compilación ni instalación de dependencias -->
+<script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
