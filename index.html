@@ -7,19 +7,24 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="css/estilos.css">
+      <link rel="stylesheet" href="css/estilos.css?v=2">
 </head>
+
 <body>
 
 <div id="app" v-cloak>
 
   <!-- ================= ENCABEZADO ================= -->
   <header class="cabecera">
+    <div class="cabecera__trama"></div>
+
     <div class="contenedor cabecera__interior">
       <div class="marca">
-        <span class="marca__punto"></span>
+        <span class="marca__glifo" aria-hidden="true">
+          <span></span><span></span><span></span>
+        </span>
         <div>
           <h1 class="marca__titulo">Gestión de cursos</h1>
           <p class="marca__sub">Programa Técnico Laboral en Desarrollo de Software</p>
@@ -27,6 +32,8 @@
       </div>
 
       <nav class="pestanas" role="tablist">
+        <span class="pestanas__indicador" :class="{ 'pestanas__indicador--derecha': vista === 'docentes' }"></span>
+
         <button
           class="pestanas__boton"
           :class="{ 'pestanas__boton--activo': vista === 'cursos' }"
@@ -35,6 +42,7 @@
           @click="vista = 'cursos'">
           Cursos <span class="contador">{{ cursos.length }}</span>
         </button>
+
         <button
           class="pestanas__boton"
           :class="{ 'pestanas__boton--activo': vista === 'docentes' }"
@@ -47,12 +55,15 @@
     </div>
   </header>
 
-  <!-- Aviso de estado: error de conexión o confirmación -->
-  <div class="contenedor" v-if="aviso.texto">
-    <p class="aviso" :class="'aviso--' + aviso.tipo" role="status">
-      {{ aviso.texto }}
-    </p>
-  </div>
+  <!-- Aviso flotante: error de conexión o confirmación de una acción -->
+  <transition name="aviso">
+    <div class="aviso-zona" v-if="aviso.texto">
+      <p class="aviso" :class="'aviso--' + aviso.tipo" role="status">
+        <span class="aviso__marca" aria-hidden="true"></span>
+        {{ aviso.texto }}
+      </p>
+    </div>
+  </transition>
 
   <main class="contenedor">
 
@@ -65,26 +76,34 @@
       <div class="filtros">
         <div class="campo campo--crece">
           <label for="f-texto">Buscar por nombre o descripción</label>
-          <input
-            id="f-texto"
-            type="search"
-            v-model.trim="filtros.texto"
-            placeholder="Ej: bases de datos">
+          <div class="campo__caja">
+            <svg class="campo__icono" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <circle cx="9" cy="9" r="6" stroke="currentColor" stroke-width="1.8"/>
+              <path d="M13.5 13.5 17 17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+            <input
+              id="f-texto"
+              type="search"
+              v-model.trim="filtros.texto"
+              placeholder="Ej: bases de datos">
+          </div>
         </div>
 
         <div class="campo">
           <label for="f-docente">Docente</label>
-          <select id="f-docente" v-model="filtros.docenteId">
-            <option value="">Todos los docentes</option>
-            <option v-for="d in docentes" :key="d.id" :value="String(d.id)">
-              {{ d.nombre }}
-            </option>
-          </select>
+          <div class="campo__caja">
+            <select id="f-docente" v-model="filtros.docenteId">
+              <option value="">Todos los docentes</option>
+              <option v-for="d in docentes" :key="d.id" :value="String(d.id)">
+                {{ d.nombre }}
+              </option>
+            </select>
+          </div>
         </div>
 
         <div class="campo">
           <label for="f-precio">
-            Precio hasta {{ formatearPrecio(filtros.precioMaximo) }}
+            Precio hasta <span class="cifra">{{ formatearPrecio(filtros.precioMaximo) }}</span>
           </label>
           <input
             id="f-precio"
@@ -102,32 +121,58 @@
 
       <div class="barra-resultados">
         <p class="resultados">
-          {{ cursosFiltrados.length }}
+          <span class="cifra cifra--grande">{{ cursosFiltrados.length }}</span>
           {{ cursosFiltrados.length === 1 ? 'curso' : 'cursos' }}
           <span v-if="hayFiltrosActivos" class="resultados__nota">de {{ cursos.length }} en total</span>
         </p>
         <button class="boton boton--solido" @click="abrirFormularioCurso()">
-          Agregar curso
+          <span class="boton__mas" aria-hidden="true">+</span> Agregar curso
         </button>
       </div>
 
-      <!-- ------------------- Listado de cursos -------------------- -->
-      <p v-if="cargando" class="vacio">Cargando información…</p>
+      <!-- ---------------- Esqueleto mientras carga ---------------- -->
+      <div v-if="cargando" class="rejilla" aria-hidden="true">
+        <article class="esqueleto" v-for="n in 3" :key="'esq-' + n">
+          <div class="esqueleto__cinta"></div>
+          <div class="esqueleto__cuerpo">
+            <div class="brillo brillo--etiqueta"></div>
+            <div class="brillo brillo--titulo"></div>
+            <div class="brillo brillo--linea"></div>
+            <div class="brillo brillo--linea brillo--corta"></div>
+            <div class="esqueleto__datos">
+              <div class="brillo brillo--dato"></div>
+              <div class="brillo brillo--dato"></div>
+              <div class="brillo brillo--dato"></div>
+              <div class="brillo brillo--dato"></div>
+            </div>
+          </div>
+        </article>
+      </div>
 
       <p v-else-if="cursos.length === 0" class="vacio">
+        <span class="vacio__glifo" aria-hidden="true">+</span>
         Todavía no hay cursos registrados. Agregue el primero para verlo aquí.
       </p>
 
       <p v-else-if="cursosFiltrados.length === 0" class="vacio">
+        <span class="vacio__glifo" aria-hidden="true">?</span>
         Ningún curso coincide con la búsqueda. Ajuste los filtros o límpielos.
       </p>
 
-      <ul v-else class="rejilla">
-        <li v-for="curso in cursosFiltrados" :key="curso.id" class="tarjeta">
+      <!-- ------------------- Listado de cursos --------------------
+           transition-group anima la entrada y salida de las tarjetas
+           cada vez que cambian los filtros.                        -->
+      <transition-group v-else name="tarjeta" tag="div" class="rejilla">
+        <article v-for="(curso, i) in cursosFiltrados"
+                 :key="curso.id"
+                 class="tarjeta"
+                 :style="{ '--retraso': (i * 45) + 'ms' }">
+
           <div class="tarjeta__cinta" :class="'tarjeta__cinta--' + estadoCurso(curso).clave"></div>
 
           <div class="tarjeta__cuerpo">
             <span class="etiqueta" :class="'etiqueta--' + estadoCurso(curso).clave">
+              <span class="etiqueta__punto" aria-hidden="true"></span>
               {{ estadoCurso(curso).texto }}
             </span>
 
@@ -145,11 +190,11 @@
               </div>
               <div class="datos__item">
                 <dt>Duración</dt>
-                <dd>{{ curso.duracionSemanas }} semanas</dd>
+                <dd><span class="cifra">{{ curso.duracionSemanas }}</span> semanas</dd>
               </div>
               <div class="datos__item">
                 <dt>Precio</dt>
-                <dd class="datos__precio">{{ formatearPrecio(curso.precio) }}</dd>
+                <dd class="cifra datos__precio">{{ formatearPrecio(curso.precio) }}</dd>
               </div>
             </dl>
           </div>
@@ -158,8 +203,8 @@
             <button class="boton boton--texto" @click="abrirFormularioCurso(curso)">Editar</button>
             <button class="boton boton--texto boton--peligro" @click="eliminarCurso(curso)">Eliminar</button>
           </div>
-        </li>
-      </ul>
+        </article>
+      </transition-group>
     </section>
 
     <!-- ============================================================ -->
@@ -168,14 +213,16 @@
     <section v-show="vista === 'docentes'">
       <div class="barra-resultados">
         <p class="resultados">
-          {{ docentes.length }} {{ docentes.length === 1 ? 'docente' : 'docentes' }}
+          <span class="cifra cifra--grande">{{ docentes.length }}</span>
+          {{ docentes.length === 1 ? 'docente' : 'docentes' }}
         </p>
         <button class="boton boton--solido" @click="abrirFormularioDocente()">
-          Agregar docente
+          <span class="boton__mas" aria-hidden="true">+</span> Agregar docente
         </button>
       </div>
 
       <p v-if="docentes.length === 0" class="vacio">
+        <span class="vacio__glifo" aria-hidden="true">+</span>
         Aún no hay docentes registrados. Agregue uno para poder asignarle cursos.
       </p>
 
@@ -193,9 +240,11 @@
           <tbody>
             <tr v-for="d in docentes" :key="d.id">
               <td data-titulo="Nombre" class="tabla__principal">{{ d.nombre }}</td>
-              <td data-titulo="Documento">{{ d.documento }}</td>
+              <td data-titulo="Documento"><span class="cifra">{{ d.documento }}</span></td>
               <td data-titulo="Correo">{{ d.correo }}</td>
-              <td data-titulo="Cursos">{{ cursosPorDocente(d.id) }}</td>
+              <td data-titulo="Cursos">
+                <span class="pastilla">{{ cursosPorDocente(d.id) }}</span>
+              </td>
               <td class="tabla__acciones">
                 <button class="boton boton--texto" @click="abrirFormularioDocente(d)">Editar</button>
                 <button class="boton boton--texto boton--peligro" @click="eliminarDocente(d)">Eliminar</button>
@@ -210,123 +259,165 @@
   <!-- ============================================================ -->
   <!-- ================= FORMULARIO DE CURSO ====================== -->
   <!-- ============================================================ -->
-  <div class="modal" v-if="formularioCursoAbierto" @click.self="cerrarFormularioCurso">
-    <div class="modal__panel" role="dialog" aria-modal="true" aria-labelledby="titulo-form-curso">
-      <header class="modal__cabecera">
-        <h2 id="titulo-form-curso">{{ cursoEnEdicion ? 'Editar curso' : 'Agregar curso' }}</h2>
-        <button class="modal__cerrar" @click="cerrarFormularioCurso" aria-label="Cerrar">&times;</button>
-      </header>
+  <transition name="modal">
+    <div class="modal" v-if="formularioCursoAbierto" @click.self="cerrarFormularioCurso">
+      <div class="modal__panel" role="dialog" aria-modal="true" aria-labelledby="titulo-form-curso">
+        <header class="modal__cabecera">
+          <h2 id="titulo-form-curso">{{ cursoEnEdicion ? 'Editar curso' : 'Agregar curso' }}</h2>
+          <button class="modal__cerrar" @click="cerrarFormularioCurso" aria-label="Cerrar">&times;</button>
+        </header>
 
-      <div class="modal__contenido">
-        <div class="campo">
-          <label for="c-nombre">Nombre del curso</label>
-          <input id="c-nombre" type="text" v-model.trim="formCurso.nombre"
-                 :class="{ 'con-error': erroresCurso.nombre }">
-          <p class="error" v-if="erroresCurso.nombre">{{ erroresCurso.nombre }}</p>
-        </div>
-
-        <div class="campo">
-          <label for="c-descripcion">Descripción</label>
-          <textarea id="c-descripcion" rows="3" v-model.trim="formCurso.descripcion"
-                    :class="{ 'con-error': erroresCurso.descripcion }"></textarea>
-          <p class="error" v-if="erroresCurso.descripcion">{{ erroresCurso.descripcion }}</p>
-        </div>
-
-        <div class="fila">
+        <div class="modal__contenido">
           <div class="campo">
-            <label for="c-duracion">Duración (semanas)</label>
-            <input id="c-duracion" type="number" min="1" v-model.number="formCurso.duracionSemanas"
-                   :class="{ 'con-error': erroresCurso.duracionSemanas }">
-            <p class="error" v-if="erroresCurso.duracionSemanas">{{ erroresCurso.duracionSemanas }}</p>
+            <label for="c-nombre">Nombre del curso</label>
+            <div class="campo__caja">
+              <input id="c-nombre" type="text" v-model.trim="formCurso.nombre"
+                     :class="{ 'con-error': erroresCurso.nombre }">
+            </div>
+            <transition name="error">
+              <p class="error" v-if="erroresCurso.nombre">{{ erroresCurso.nombre }}</p>
+            </transition>
           </div>
 
           <div class="campo">
-            <label for="c-precio">Precio (COP)</label>
-            <input id="c-precio" type="number" min="0" step="1000" v-model.number="formCurso.precio"
-                   :class="{ 'con-error': erroresCurso.precio }">
-            <p class="error" v-if="erroresCurso.precio">{{ erroresCurso.precio }}</p>
+            <label for="c-descripcion">Descripción</label>
+            <div class="campo__caja">
+              <textarea id="c-descripcion" rows="3" v-model.trim="formCurso.descripcion"
+                        :class="{ 'con-error': erroresCurso.descripcion }"></textarea>
+            </div>
+            <transition name="error">
+              <p class="error" v-if="erroresCurso.descripcion">{{ erroresCurso.descripcion }}</p>
+            </transition>
           </div>
+
+          <div class="fila">
+            <div class="campo">
+              <label for="c-duracion">Duración (semanas)</label>
+              <div class="campo__caja">
+                <input id="c-duracion" type="number" min="1" v-model.number="formCurso.duracionSemanas"
+                       :class="{ 'con-error': erroresCurso.duracionSemanas }">
+              </div>
+              <transition name="error">
+                <p class="error" v-if="erroresCurso.duracionSemanas">{{ erroresCurso.duracionSemanas }}</p>
+              </transition>
+            </div>
+
+            <div class="campo">
+              <label for="c-precio">Precio (COP)</label>
+              <div class="campo__caja">
+                <input id="c-precio" type="number" min="0" step="1000" v-model.number="formCurso.precio"
+                       :class="{ 'con-error': erroresCurso.precio }">
+              </div>
+              <transition name="error">
+                <p class="error" v-if="erroresCurso.precio">{{ erroresCurso.precio }}</p>
+              </transition>
+            </div>
+          </div>
+
+          <div class="fila">
+            <div class="campo">
+              <label for="c-fecha">Fecha y hora de inicio</label>
+              <div class="campo__caja">
+                <input id="c-fecha" type="datetime-local" v-model="formCurso.fechaInicio"
+                       :class="{ 'con-error': erroresCurso.fechaInicio }">
+              </div>
+              <transition name="error">
+                <p class="error" v-if="erroresCurso.fechaInicio">{{ erroresCurso.fechaInicio }}</p>
+              </transition>
+            </div>
+
+            <div class="campo">
+              <label for="c-docente">Docente</label>
+              <div class="campo__caja">
+                <select id="c-docente" v-model="formCurso.docenteId"
+                        :class="{ 'con-error': erroresCurso.docenteId }">
+                  <option value="">Seleccione un docente</option>
+                  <option v-for="d in docentes" :key="d.id" :value="d.id">{{ d.nombre }}</option>
+                </select>
+              </div>
+              <transition name="error">
+                <p class="error" v-if="erroresCurso.docenteId">{{ erroresCurso.docenteId }}</p>
+              </transition>
+            </div>
+          </div>
+
+          <p class="nota" v-if="docentes.length === 0">
+            No hay docentes registrados. Cree uno en la pestaña Docentes antes de guardar el curso.
+          </p>
         </div>
 
-        <div class="fila">
-          <div class="campo">
-            <label for="c-fecha">Fecha y hora de inicio</label>
-            <input id="c-fecha" type="datetime-local" v-model="formCurso.fechaInicio"
-                   :class="{ 'con-error': erroresCurso.fechaInicio }">
-            <p class="error" v-if="erroresCurso.fechaInicio">{{ erroresCurso.fechaInicio }}</p>
-          </div>
-
-          <div class="campo">
-            <label for="c-docente">Docente</label>
-            <select id="c-docente" v-model="formCurso.docenteId"
-                    :class="{ 'con-error': erroresCurso.docenteId }">
-              <option value="">Seleccione un docente</option>
-              <option v-for="d in docentes" :key="d.id" :value="d.id">{{ d.nombre }}</option>
-            </select>
-            <p class="error" v-if="erroresCurso.docenteId">{{ erroresCurso.docenteId }}</p>
-          </div>
-        </div>
-
-        <p class="nota" v-if="docentes.length === 0">
-          No hay docentes registrados. Cree uno en la pestaña Docentes antes de guardar el curso.
-        </p>
+        <footer class="modal__pie">
+          <button class="boton boton--fantasma" @click="cerrarFormularioCurso">Cancelar</button>
+          <button class="boton boton--solido" @click="guardarCurso" :disabled="guardando">
+            <span class="hilandero" v-if="guardando" aria-hidden="true"></span>
+            {{ guardando ? 'Guardando…' : (cursoEnEdicion ? 'Guardar cambios' : 'Agregar curso') }}
+          </button>
+        </footer>
       </div>
-
-      <footer class="modal__pie">
-        <button class="boton boton--fantasma" @click="cerrarFormularioCurso">Cancelar</button>
-        <button class="boton boton--solido" @click="guardarCurso" :disabled="guardando">
-          {{ guardando ? 'Guardando…' : (cursoEnEdicion ? 'Guardar cambios' : 'Agregar curso') }}
-        </button>
-      </footer>
     </div>
-  </div>
+  </transition>
 
   <!-- ============================================================ -->
   <!-- ================ FORMULARIO DE DOCENTE ===================== -->
   <!-- ============================================================ -->
-  <div class="modal" v-if="formularioDocenteAbierto" @click.self="cerrarFormularioDocente">
-    <div class="modal__panel modal__panel--angosto" role="dialog" aria-modal="true" aria-labelledby="titulo-form-docente">
-      <header class="modal__cabecera">
-        <h2 id="titulo-form-docente">{{ docenteEnEdicion ? 'Editar docente' : 'Agregar docente' }}</h2>
-        <button class="modal__cerrar" @click="cerrarFormularioDocente" aria-label="Cerrar">&times;</button>
-      </header>
+  <transition name="modal">
+    <div class="modal" v-if="formularioDocenteAbierto" @click.self="cerrarFormularioDocente">
+      <div class="modal__panel modal__panel--angosto" role="dialog" aria-modal="true" aria-labelledby="titulo-form-docente">
+        <header class="modal__cabecera">
+          <h2 id="titulo-form-docente">{{ docenteEnEdicion ? 'Editar docente' : 'Agregar docente' }}</h2>
+          <button class="modal__cerrar" @click="cerrarFormularioDocente" aria-label="Cerrar">&times;</button>
+        </header>
 
-      <div class="modal__contenido">
-        <div class="campo">
-          <label for="d-nombre">Nombre completo</label>
-          <input id="d-nombre" type="text" v-model.trim="formDocente.nombre"
-                 :class="{ 'con-error': erroresDocente.nombre }">
-          <p class="error" v-if="erroresDocente.nombre">{{ erroresDocente.nombre }}</p>
+        <div class="modal__contenido">
+          <div class="campo">
+            <label for="d-nombre">Nombre completo</label>
+            <div class="campo__caja">
+              <input id="d-nombre" type="text" v-model.trim="formDocente.nombre"
+                     :class="{ 'con-error': erroresDocente.nombre }">
+            </div>
+            <transition name="error">
+              <p class="error" v-if="erroresDocente.nombre">{{ erroresDocente.nombre }}</p>
+            </transition>
+          </div>
+
+          <div class="campo">
+            <label for="d-documento">Documento</label>
+            <div class="campo__caja">
+              <input id="d-documento" type="text" inputmode="numeric" v-model.trim="formDocente.documento"
+                     :class="{ 'con-error': erroresDocente.documento }">
+            </div>
+            <transition name="error">
+              <p class="error" v-if="erroresDocente.documento">{{ erroresDocente.documento }}</p>
+            </transition>
+          </div>
+
+          <div class="campo">
+            <label for="d-correo">Correo electrónico</label>
+            <div class="campo__caja">
+              <input id="d-correo" type="email" v-model.trim="formDocente.correo"
+                     :class="{ 'con-error': erroresDocente.correo }">
+            </div>
+            <transition name="error">
+              <p class="error" v-if="erroresDocente.correo">{{ erroresDocente.correo }}</p>
+            </transition>
+          </div>
         </div>
 
-        <div class="campo">
-          <label for="d-documento">Documento</label>
-          <input id="d-documento" type="text" inputmode="numeric" v-model.trim="formDocente.documento"
-                 :class="{ 'con-error': erroresDocente.documento }">
-          <p class="error" v-if="erroresDocente.documento">{{ erroresDocente.documento }}</p>
-        </div>
-
-        <div class="campo">
-          <label for="d-correo">Correo electrónico</label>
-          <input id="d-correo" type="email" v-model.trim="formDocente.correo"
-                 :class="{ 'con-error': erroresDocente.correo }">
-          <p class="error" v-if="erroresDocente.correo">{{ erroresDocente.correo }}</p>
-        </div>
+        <footer class="modal__pie">
+          <button class="boton boton--fantasma" @click="cerrarFormularioDocente">Cancelar</button>
+          <button class="boton boton--solido" @click="guardarDocente" :disabled="guardando">
+            <span class="hilandero" v-if="guardando" aria-hidden="true"></span>
+            {{ guardando ? 'Guardando…' : (docenteEnEdicion ? 'Guardar cambios' : 'Agregar docente') }}
+          </button>
+        </footer>
       </div>
-
-      <footer class="modal__pie">
-        <button class="boton boton--fantasma" @click="cerrarFormularioDocente">Cancelar</button>
-        <button class="boton boton--solido" @click="guardarDocente" :disabled="guardando">
-          {{ guardando ? 'Guardando…' : (docenteEnEdicion ? 'Guardar cambios' : 'Agregar docente') }}
-        </button>
-      </footer>
     </div>
-  </div>
+  </transition>
 
 </div>
 
 <!-- Vue 3 desde CDN: no requiere compilación ni instalación de dependencias -->
 <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
-<script src="js/app.js"></script>
+<script src="js/app.js?v=2"></script>
 </body>
 </html>

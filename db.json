@@ -17,17 +17,23 @@
       "nombre": "Diana Carolina Zapata",
       "documento": "1035472109",
       "correo": "diana.zapata@cesde.edu.co"
+    },
+    {
+      "nombre": "Sebastian Jose Calao Durango",
+      "documento": "1003395840",
+      "correo": "sebdurango@gmail.com",
+      "id": 4
     }
   ],
   "cursos": [
     {
-      "id": 1,
       "nombre": "Fundamentos de bases de datos",
       "descripcion": "Modelo entidad-relación, normalización y consultas SQL aplicadas a casos reales del entorno productivo.",
       "duracionSemanas": 8,
       "precio": 620000,
       "fechaInicio": "2026-09-14T18:00",
-      "docenteId": 1
+      "docenteId": 2,
+      "id": 1
     },
     {
       "id": 2,
