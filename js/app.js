@@ -13,7 +13,8 @@
 const { createApp } = Vue;
 
 /* 1. CONFIGURACIÓN ------------------------------------------------------- */
-const URL_API = 'http://localhost:3000';/* Valores iniciales de los formularios. Se usan funciones para que cada
+const URL_API = 'http://localhost:3000';
+/* Valores iniciales de los formularios. Se usan funciones para que cada
    vez que se abra el formulario se obtenga un objeto nuevo y no una
    referencia compartida. */
 function cursoVacio() {
